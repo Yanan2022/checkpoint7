@@ -1,0 +1,51 @@
+stages:
+  - build
+  - test
+
+# Task 2 : premiers jobs
+build1:
+  stage: build
+  script:
+    - echo "Do your build here"
+
+test1:
+  stage: test
+  script:
+    - echo "Do a test here"
+    - echo "For example run a test suite"
+
+# Task 4 : afficher l'environnement du runner
+environment echoes:
+  stage: build
+  script:
+    - echo "Who am I running as..."
+    - whoami
+    - echo "Where am I..."
+    - pwd
+    - ls -al
+    - echo "Here's what is available in our environment..."
+    - env
+
+# Task 5 : construire l'image Docker et la pousser dans le Container Registry
+build image:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    IMAGE: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG:$CI_COMMIT_SHA
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker build -t $IMAGE .
+    - docker push $IMAGE
+
+# Task 6 : compiler l'application et conserver le binaire comme artifact
+build app:
+  image: golang:latest
+  stage: build
+  script:
+    - go build -o app main.go
+  artifacts:
+    paths:
+      - app
+    expire_in: 1 hour
